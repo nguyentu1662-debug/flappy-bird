@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Flappy Bird Mini</title>
+<style>
+    body {
+        margin: 0;
+        background: #70c5ce;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: Arial;
+    }
+    canvas {
+        background: #70c5ce;
+        border: 2px solid #000;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="320" height="480"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// ÂM THANH
+const flapSound = new Audio("https://www.soundjay.com/buttons/sounds/button-16.mp3");
+const hitSound  = new Audio("https://www.soundjay.com/button/sounds/button-10.mp3");
+
+// CHIM
+let bird = {
+    x: 50,
+    y: 150,
+    w: 30,
+    h: 30,
+    gravity: 0.5,
+    lift: -8,
+    velocity: 0
+};
+
+// ỐNG
+let pipes = [];
+let frame = 0;
+let score = 0;
+let gameOver = false;
+
+function drawBird() {
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(bird.x, bird.y, bird.w, bird.h);
+}
+
+function drawPipes() {
+    ctx.fillStyle = "green";
+    pipes.forEach(p => {
+        ctx.fillRect(p.x, 0, p.w, p.top);
+        ctx.fillRect(p.x, p.bottom, p.w, canvas.height);
+    });
+}
+
+function updatePipes() {
+    if (frame % 90 === 0) {
+        let top = Math.random() * 200 + 20;
+        let gap = 120;
+        pipes.push({
+            x: canvas.width,
+            w: 50,
+            top: top,
+            bottom: top + gap
+        });
+    }
+
+    pipes.forEach(p => {
+        p.x -= 2;
+
+        // VA CHẠM
+        if (
+            bird.x < p.x + p.w &&
+            bird.x + bird.w > p.x &&
+            (bird.y < p.top || bird.y + bird.h > p.bottom)
+        ) {
+            hitSound.play();
+            gameOver = true;
+        }
+
+        // GHI ĐIỂM
+        if (p.x + p.w === bird.x) {
+            score++;
+        }
+    });
+
+    pipes = pipes.filter(p => p.x + p.w > 0);
+}
+
+function updateBird() {
+    bird.velocity += bird.gravity;
+    bird.y += bird.velocity;
+
+    if (bird.y + bird.h > canvas.height || bird.y < 0) {
+        hitSound.play();
+        gameOver = true;
+    }
+}
+
+function drawScore() {
+    ctx.fillStyle = "#fff";
+    ctx.font = "20px Arial";
+    ctx.fillText("Score: " + score, 10, 25);
+}
+
+function drawGameOver() {
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#fff";
+    ctx.font = "30px Arial";
+    ctx.fillText("GAME OVER", 60, 200);
+    ctx.font = "16px Arial";
+    ctx.fillText("Click để chơi lại", 90, 240);
+}
+
+function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (!gameOver) {
+        updateBird();
+        updatePipes();
+        drawBird();
+        drawPipes();
+        drawScore();
+        frame++;
+        requestAnimationFrame(loop);
+    } else {
+        drawGameOver();
+    }
+}
+
+canvas.addEventListener("click", () => {
+    if (gameOver) {
+        pipes = [];
+        score = 0;
+        bird.y = 150;
+        bird.velocity = 0;
+        gameOver = false;
+        loop();
+    } else {
+        bird.velocity = bird.lift;
+        flapSound.play();
+    }
+});
+
+loop();
+</script>
+
+</body>
+</html>
